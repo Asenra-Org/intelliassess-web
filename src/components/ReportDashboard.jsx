@@ -148,21 +148,24 @@ export default function ReportDashboard({
                   Key Financial Ratios <Info size={12} className="text-zinc-400" />
                 </div>
                 <div className="flex flex-col gap-4">
-                  {[
-                    { label: 'DSCR', val: 'N/A' },
-                    { label: 'Current Ratio', val: 'N/A' },
-                    { label: 'Debt / Equity', val: 'N/A' },
-                    { label: 'ROCE', val: 'N/A' },
-                    { label: 'Net Profit Margin', val: 'N/A' }
-                  ].map((ratio, idx) => (
-                    <div key={idx} className="flex items-center justify-between">
-                      <span className="text-xs text-zinc-600 font-medium w-32">{ratio.label}</span>
-                      <span className="text-xs font-semibold w-8">{ratio.val}</span>
-                      <div className="flex-1 h-2 bg-zinc-100 rounded-sm ml-4 relative">
-                        <div className="absolute top-1/2 right-0 -mt-[1px] w-2 h-[2px] bg-zinc-300" />
+                  {(() => {
+                    const ratios = camReport?.individual_agent_outputs?.financial_health?.ratios || {};
+                    return [
+                      { label: 'DSCR', val: ratios.dscr != null ? ratios.dscr : 'N/A' },
+                      { label: 'Current Ratio', val: ratios.current_ratio != null ? ratios.current_ratio : 'N/A' },
+                      { label: 'Debt / Equity', val: ratios.debt_to_equity != null ? ratios.debt_to_equity : 'N/A' },
+                      { label: 'ROCE', val: ratios.roce != null ? ratios.roce : 'N/A' },
+                      { label: 'Net Profit Margin', val: ratios.net_profit_margin != null ? ratios.net_profit_margin : 'N/A' }
+                    ].map((ratio, idx) => (
+                      <div key={idx} className="flex items-center justify-between">
+                        <span className="text-xs text-zinc-600 font-medium w-32">{ratio.label}</span>
+                        <span className="text-xs font-semibold w-12">{ratio.val}</span>
+                        <div className="flex-1 h-2 bg-zinc-100 rounded-sm ml-4 relative">
+                          <div className={`absolute left-0 top-0 h-full rounded-sm ${ratio.val === 'N/A' ? 'bg-transparent' : 'bg-blue-200'}`} style={{width: ratio.val !== 'N/A' ? '60%' : '0%'}} />
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ));
+                  })()}
                 </div>
               </div>
             </div>
@@ -178,37 +181,48 @@ export default function ReportDashboard({
               </div>
               
               <div className="p-4 flex flex-col gap-3">
-                <div className="bg-red-50/30 border border-red-100 p-4 flex gap-4">
-                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-bold">1</div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-1">
-                      <h4 className="text-sm font-bold text-red-700">Insufficient Financial Information</h4>
-                      <div className="flex gap-2">
-                        <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded-sm">Data Gap</span>
-                        <span className="px-2 py-0.5 bg-red-200 text-red-800 text-[10px] font-bold rounded-sm">High</span>
-                      </div>
-                    </div>
-                    <p className="text-xs text-red-900/70 leading-relaxed">
-                      Submitted document is a GSTR-3B GST return for FY 2023-24 and contains only monthly taxable value data; no balance sheet, debt, equity, EBITDA, or PAT information is present. This precludes assessment of solvency, profitability, liquidity, and cash flows.
-                    </p>
+                {(!camReport?.evidence_trail || camReport.evidence_trail.length === 0) ? (
+                  <div className="bg-white border border-zinc-200 p-4 text-center text-sm text-zinc-500">
+                    No critical alerts found.
                   </div>
-                </div>
+                ) : (
+                  camReport.evidence_trail.map((alert, idx) => {
+                    const isError = alert.severity === 'HIGH' || alert.severity === 'ERROR' || alert.severity === 'CRITICAL';
+                    const isWarning = alert.severity === 'MEDIUM' || alert.severity === 'WARNING';
+                    
+                    const bgClass = isError ? 'bg-red-50/30 border-red-100' : isWarning ? 'bg-yellow-50/30 border-yellow-100' : 'bg-blue-50/30 border-blue-100';
+                    const iconBg = isError ? 'bg-red-500' : isWarning ? 'bg-yellow-500' : 'bg-blue-500';
+                    const titleColor = isError ? 'text-red-700' : isWarning ? 'text-yellow-700' : 'text-blue-700';
+                    const tagBg1 = isError ? 'bg-red-100 text-red-700' : isWarning ? 'bg-yellow-100 text-yellow-700' : 'bg-blue-100 text-blue-700';
+                    const tagBg2 = isError ? 'bg-red-200 text-red-800' : isWarning ? 'bg-yellow-200 text-yellow-800' : 'bg-blue-200 text-blue-800';
+                    const textColor = isError ? 'text-red-900/70' : isWarning ? 'text-yellow-900/70' : 'text-blue-900/70';
 
-                <div className="bg-red-50/30 border border-red-100 p-4 flex gap-4">
-                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-bold">2</div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-1">
-                      <h4 className="text-sm font-bold text-red-700">Risk Score Below Threshold</h4>
-                      <div className="flex gap-2">
-                        <span className="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded-sm">Policy</span>
-                        <span className="px-2 py-0.5 bg-red-200 text-red-800 text-[10px] font-bold rounded-sm">Critical</span>
+                    return (
+                      <div key={idx} className={`border p-4 flex gap-4 ${bgClass}`}>
+                        <div className={`flex-shrink-0 w-6 h-6 rounded-full text-white flex items-center justify-center text-xs font-bold ${iconBg}`}>
+                          {idx + 1}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between mb-1">
+                            <h4 className={`text-sm font-bold ${titleColor}`}>{alert.title || 'Alert'}</h4>
+                            <div className="flex gap-2">
+                              <span className={`px-2 py-0.5 text-[10px] font-bold rounded-sm ${tagBg1}`}>{alert.category || 'System'}</span>
+                              <span className={`px-2 py-0.5 text-[10px] font-bold rounded-sm ${tagBg2}`}>{alert.severity || 'INFO'}</span>
+                            </div>
+                          </div>
+                          <p className={`text-xs leading-relaxed ${textColor}`}>
+                            {alert.description}
+                          </p>
+                          {alert.recommendation && (
+                            <p className={`text-xs leading-relaxed mt-2 font-medium ${titleColor}`}>
+                              Action: {alert.recommendation}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <p className="text-xs text-red-900/70 leading-relaxed">
-                      Composite Risk Score is {finalScore || 50}, which is below the 60 minimum threshold. Under the bank's risk appetite framework, the application must be rejected.
-                    </p>
-                  </div>
-                </div>
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -224,45 +238,52 @@ export default function ReportDashboard({
               </div>
               
               <div className="flex flex-col gap-5">
-                <div className="flex gap-3">
-                  <div className="mt-0.5 w-6 h-6 rounded-full bg-red-50 text-red-500 flex items-center justify-center flex-shrink-0">
-                    <AlertTriangle size={12} />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold mb-1">Incomplete Financial Data</div>
-                    <div className="text-[11px] text-zinc-500 leading-tight">Only GST data available. No balance sheet, debt, equity, EBITDA or PAT information.</div>
-                  </div>
-                </div>
+                {camReport?.combined_decision?.five_cs ? Object.entries(camReport.combined_decision.five_cs).map(([key, value]) => {
+                  const title = key.charAt(0).toUpperCase() + key.slice(1);
+                  let iconClass = 'bg-zinc-100 text-zinc-500';
+                  let IconComponent = Info;
+                  
+                  if (value.text?.toLowerCase().includes('strong') || value.text?.toLowerCase().includes('good')) {
+                    iconClass = 'bg-green-50 text-green-600';
+                    IconComponent = CheckCircle2;
+                  } else if (value.text?.toLowerCase().includes('weak') || value.text?.toLowerCase().includes('poor')) {
+                    iconClass = 'bg-red-50 text-red-500';
+                    IconComponent = AlertTriangle;
+                  } else if (value.text?.toLowerCase().includes('moderate')) {
+                    iconClass = 'bg-yellow-50 text-yellow-500';
+                    IconComponent = AlertTriangle;
+                  }
 
-                <div className="flex gap-3">
-                  <div className="mt-0.5 w-6 h-6 rounded-full bg-yellow-50 text-yellow-500 flex items-center justify-center flex-shrink-0">
-                    <AlertTriangle size={12} />
+                  return (
+                    <div key={key} className="flex gap-3">
+                      <div className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${iconClass}`}>
+                        <IconComponent size={12} />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold mb-1">{title}</div>
+                        <div className="text-[11px] text-zinc-500 leading-tight">
+                          {value.text || 'Information not available in this report.'}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }) : (
+                  <div className="text-sm text-zinc-500 text-center py-4">No 5Cs analysis available.</div>
+                )}
+                
+                {camReport?.combined_decision?.decision_rationale && (
+                  <div className="flex gap-3 pt-2 mt-2 border-t border-zinc-100">
+                    <div className="mt-0.5 w-6 h-6 rounded-full bg-zinc-100 text-zinc-500 flex items-center justify-center flex-shrink-0">
+                      <Info size={12} />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold mb-1">Overall Recommendation Rationale</div>
+                      <div className="text-[11px] text-zinc-500 leading-tight">
+                        {camReport.combined_decision.decision_rationale}
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-xs font-bold mb-1">Below Threshold Risk Score</div>
-                    <div className="text-[11px] text-zinc-500 leading-tight">Composite risk score is {finalScore || 50}, below the minimum threshold of 60.</div>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="mt-0.5 w-6 h-6 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center flex-shrink-0">
-                    <Info size={12} />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold mb-1">Further Verification Required</div>
-                    <div className="text-[11px] text-zinc-500 leading-tight">Additional documents needed for complete assessment.</div>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <div className="mt-0.5 w-6 h-6 rounded-full bg-zinc-100 text-zinc-500 flex items-center justify-center flex-shrink-0">
-                    <Info size={12} />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold mb-1">Recommendation</div>
-                    <div className="text-[11px] text-zinc-500 leading-tight">Manual review recommended as per bank's policy.</div>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -270,57 +291,61 @@ export default function ReportDashboard({
             <div className="bg-white border border-zinc-200 p-5">
               <div className="font-bold text-sm mb-5">Document Coverage</div>
               
-              <div className="flex items-center gap-6">
-                <div className="w-24 h-24 relative">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={[ { value: 2 }, { value: 4 } ]}
-                        innerRadius={30}
-                        outerRadius={45}
-                        startAngle={90}
-                        endAngle={-270}
-                        dataKey="value"
-                        stroke="none"
-                      >
-                        <Cell fill="#18181b" />
-                        <Cell fill="#f4f4f5" />
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-sm font-bold">2/6</span>
-                    <span className="text-[9px] text-zinc-500 font-semibold">Documents</span>
+              {(() => {
+                const docs = [
+                  { name: 'Financial Statements', available: camReport?.routing_flags?.has_financials || false },
+                  { name: 'GSTR-3B', available: camReport?.routing_flags?.has_gst_bank_data || false },
+                  { name: 'Bank Statements', available: camReport?.routing_flags?.has_gst_bank_data || false },
+                  { name: 'ITR', available: camReport?.routing_flags?.has_promoters || false },
+                  { name: 'CMA Data', available: false },
+                  { name: 'Bureau Report', available: false },
+                ];
+                const availableCount = docs.filter(d => d.available).length;
+                const totalCount = docs.length;
+                const missingCount = totalCount - availableCount;
+
+                return (
+                  <div className="flex items-center gap-6">
+                    <div className="w-24 h-24 relative">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={[ { value: availableCount }, { value: missingCount } ]}
+                            innerRadius={30}
+                            outerRadius={45}
+                            startAngle={90}
+                            endAngle={-270}
+                            dataKey="value"
+                            stroke="none"
+                          >
+                            <Cell fill="#18181b" />
+                            <Cell fill="#f4f4f5" />
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-sm font-bold">{availableCount}/{totalCount}</span>
+                        <span className="text-[9px] text-zinc-500 font-semibold">Documents</span>
+                      </div>
+                    </div>
+                    
+                    <div className="flex-1 flex flex-col gap-2.5">
+                      {docs.map((doc, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-[10px]">
+                          <div className="flex items-center gap-1.5 font-medium">
+                            <div className={`w-1.5 h-1.5 rounded-full ${doc.available ? 'bg-green-500' : 'bg-red-400'}`} /> 
+                            {doc.name}
+                          </div>
+                          <div className={`flex items-center gap-1 ${doc.available ? 'text-green-600' : 'text-red-500'}`}>
+                            {doc.available ? <CheckCircle2 size={10} /> : <XCircle size={10} />} 
+                            {doc.available ? 'Available' : 'Not Provided'}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                
-                <div className="flex-1 flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between text-[10px]">
-                    <div className="flex items-center gap-1.5 font-medium"><div className="w-1.5 h-1.5 rounded-full bg-green-500" /> GSTR-3B</div>
-                    <div className="flex items-center gap-1 text-green-600"><CheckCircle2 size={10} /> Available</div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px]">
-                    <div className="flex items-center gap-1.5 font-medium"><div className="w-1.5 h-1.5 rounded-full bg-zinc-300" /> Bank Statements</div>
-                    <div className="flex items-center gap-1 text-red-500"><XCircle size={10} /> Not Provided</div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px]">
-                    <div className="flex items-center gap-1.5 font-medium"><div className="w-1.5 h-1.5 rounded-full bg-green-500" /> ITR</div>
-                    <div className="flex items-center gap-1 text-green-600"><CheckCircle2 size={10} /> Available</div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px]">
-                    <div className="flex items-center gap-1.5 font-medium"><div className="w-1.5 h-1.5 rounded-full bg-red-400" /> Financial Statements</div>
-                    <div className="flex items-center gap-1 text-red-500"><XCircle size={10} /> Not Provided</div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px]">
-                    <div className="flex items-center gap-1.5 font-medium"><div className="w-1.5 h-1.5 rounded-full bg-red-400" /> CMA Data</div>
-                    <div className="flex items-center gap-1 text-red-500"><XCircle size={10} /> Not Provided</div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px]">
-                    <div className="flex items-center gap-1.5 font-medium"><div className="w-1.5 h-1.5 rounded-full bg-red-400" /> Bureau Report</div>
-                    <div className="flex items-center gap-1 text-red-500"><XCircle size={10} /> Not Provided</div>
-                  </div>
-                </div>
-              </div>
+                );
+              })()}
             </div>
 
           </div>

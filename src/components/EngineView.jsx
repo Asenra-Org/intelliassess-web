@@ -1,7 +1,7 @@
-/**
+﻿/**
  * ============================================================
- *  CREDENT — Corporate Credit Appraisal Engine
- *  © 2026 Asenra. All Rights Reserved.
+ *  CREDENT â€” Corporate Credit Appraisal Engine
+ *  Â© 2026 Asenra. All Rights Reserved.
  *  https://asenra.in
  * ============================================================
  */
@@ -23,16 +23,16 @@ import ReportDashboard from './ReportDashboard';
 const formatToCr = (val) => {
   if (val === null || val === undefined || isNaN(val)) return 'N/A';
   const num = Number(val);
-  return `₹ ${(num / 10000000).toFixed(2)} Cr`;
+  return `â‚¹ ${(num / 10000000).toFixed(2)} Cr`;
 };
 /**
  * Maps a backend decision string to display styling.
- * Defensive by design: never trusts the input to be a known value —
+ * Defensive by design: never trusts the input to be a known value â€”
  * always falls back to a safe neutral style rather than throwing
  * or rendering unstyled/undefined output.
  */
 export const getDecisionStyle = (decision) => {
-  // Defensive: coerce to string first — protects against non-string
+  // Defensive: coerce to string first â€” protects against non-string
   // values (null, undefined, numbers, objects) reaching .toUpperCase()
 const d = String(decision ?? "")
   .trim()
@@ -300,7 +300,7 @@ export default function EngineView() {
 
     const timestamp = new Date().toLocaleTimeString();
     const queuedMsg = autoStart && isProcessingQueue
-      ? `Queued ${newQueueItems.length} file(s) — will run after current case finishes.`
+      ? `Queued ${newQueueItems.length} file(s) â€” will run after current case finishes.`
       : `Staged ${newQueueItems.length} file(s) into ingestion queue.`;
     setLogs(prev => [
       ...prev,
@@ -318,16 +318,16 @@ export default function EngineView() {
 
       const isFromFolder = extracted.some(item => (item.path || '').includes('/'));
       // Only treat as active if literally mid-processing. 'complete' and 'failed' are
-      // terminal states — a new drop should always start fresh, not queue behind nothing.
+      // terminal states â€” a new drop should always start fresh, not queue behind nothing.
       const isPipelineActive = appStatus === 'processing';
 
       if (!isFromFolder && extracted.length === 1 && !isPipelineActive) {
-        // Single bare file, nothing running → run directly with full progress bar
+        // Single bare file, nothing running â†’ run directly with full progress bar
         const singleFile = extracted[0].file || extracted[0];
         resetState();
         runUnderwritingPipeline(singleFile);
       } else if (!isFromFolder && extracted.length === 1 && isPipelineActive) {
-        // Single file but pipeline is busy → add to queue, run after current finishes
+        // Single file but pipeline is busy â†’ add to queue, run after current finishes
         addFilesToStagingQueue(extracted, false);
       } else {
         // Folder or multi-file: stage into queue, auto-start if idle
@@ -354,7 +354,7 @@ export default function EngineView() {
       const isPipelineActive = appStatus === 'processing';
 
       if (e.target.files.length === 1 && !isPipelineActive) {
-        // Single file, pipeline idle → run directly with full progress bar
+        // Single file, pipeline idle â†’ run directly with full progress bar
         const singleFile = e.target.files[0];
         if (!/\.pdf$/i.test(singleFile.name) || singleFile.size === 0) {
           const at = new Date().toLocaleTimeString();
@@ -369,11 +369,11 @@ export default function EngineView() {
         resetState();
         runUnderwritingPipeline(singleFile);
       } else if (e.target.files.length === 1 && isPipelineActive) {
-        // Single file but pipeline is busy → queue it, run after current finishes
+        // Single file but pipeline is busy â†’ queue it, run after current finishes
         const filesArray = [{ file: e.target.files[0], name: e.target.files[0].name, path: e.target.files[0].name, size: e.target.files[0].size }];
         addFilesToStagingQueue(filesArray, false);
       } else {
-        // Multiple files / folder picker → queue, auto-start if idle
+        // Multiple files / folder picker â†’ queue, auto-start if idle
         const filesArray = Array.from(e.target.files).map(f => ({
           file: f,
           name: f.name,
@@ -421,7 +421,7 @@ export default function EngineView() {
     // Self-terminating status poller. The backend long-polls while in-flight
     // (blocks rather than returning immediately), so we loop sequentially rather
     // than using setInterval. A 404 with {"detail":"Case not found."} is terminal
-    // — it means the ID is invalid, not "not ready yet".
+    // â€” it means the ID is invalid, not "not ready yet".
     // Bounded: the poller survives transient failures, but a backend that never
     // recovers must not leave it spinning indefinitely.
     const MAX_CONSECUTIVE_POLL_FAILURES = 60;   // ~3 minutes at 3s per retry
@@ -432,7 +432,7 @@ export default function EngineView() {
         try {
           const statusRes = await api.get(
             `documents/ingest/status/${caseId}`,
-            { timeout: 30000 }  // generous timeout — endpoint long-polls server-side
+            { timeout: 30000 }  // generous timeout â€” endpoint long-polls server-side
           );
           consecutivePollFailures = 0;
           const s = statusRes.data;
@@ -463,13 +463,13 @@ export default function EngineView() {
         } catch (err) {
           const httpStatus = err.response?.status;
           if (httpStatus === 404) {
-            // 404 = "Case not found" — the case might not be created in the DB yet since we poll concurrently.
+            // 404 = "Case not found" â€” the case might not be created in the DB yet since we poll concurrently.
             // Wait 2s and try again.
             await new Promise(r => setTimeout(r, 2000));
             continue;
           }
           if (httpStatus === 429) {
-            // 429 = Rate limited — stop hammering, wait 10s before next attempt
+            // 429 = Rate limited â€” stop hammering, wait 10s before next attempt
             await new Promise(r => setTimeout(r, 10000));
             continue;
           }
@@ -486,7 +486,7 @@ export default function EngineView() {
       }
     };
 
-    // Start the poller concurrently — it runs alongside the sequential pipeline calls
+    // Start the poller concurrently â€” it runs alongside the sequential pipeline calls
     const pollerPromise = pollStatus();
 
     try {
@@ -506,7 +506,7 @@ export default function EngineView() {
       const pdfData = res1.data.ai_analysis;
       const forensicsData = res1.data.forensics;
 
-      // Ingest resolved — stop the poller and log real FORENSICS data
+      // Ingest resolved â€” stop the poller and log real FORENSICS data
       pollerAborted = true;
       await pollerPromise;
 
@@ -621,8 +621,11 @@ export default function EngineView() {
           if (rd.osintData)      setOsintData(rd.osintData);
           if (rd.finalScore != null) setFinalScore(rd.finalScore);
           setActiveQueueItemId(lastDone.id);
+          setActiveQueueItemId(lastDone.id);
+          setAppStatus('complete');
+        } else {
+          setAppStatus('idle');
         }
-        setAppStatus('complete');
       }, 0);
       return prev;
     });
@@ -646,10 +649,12 @@ export default function EngineView() {
         if (rd.osintData)      setOsintData(rd.osintData);
         if (rd.finalScore != null) setFinalScore(rd.finalScore);
         setActiveQueueItemId(taskId);
+        setAppStatus('complete');
+      } else {
+        setAppStatus('idle');
       }
       return prev;
     });
-    setAppStatus('complete');
   };
 
   const resumeAllFailedTasks = async () => {
@@ -845,7 +850,7 @@ export default function EngineView() {
                     {appStatus === 'processing' ? (
                       <div className="skeleton skeleton-heading"></div>
                     ) : (
-                      detectedParams ? formatToCr(detectedParams.revenue) : '₹ 0.00 Cr'
+                      detectedParams ? formatToCr(detectedParams.revenue) : 'â‚¹ 0.00 Cr'
                     )}
                   </div>
                   <div style={{ fontSize: '11px', color: '#71717a', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
@@ -853,7 +858,7 @@ export default function EngineView() {
                   </div>
                 </div>
 
-                {/* Card 3: Last Decision — dynamically styled via getDecisionStyle() */}
+                {/* Card 3: Last Decision â€” dynamically styled via getDecisionStyle() */}
                 <div style={{ 
                   background: decisionStyle ? decisionStyle.bg : '#ffffff', 
                   border: '1px solid #cbd5e1', 
@@ -1657,3 +1662,6 @@ export default function EngineView() {
     </div>
   );
 }
+
+
+
